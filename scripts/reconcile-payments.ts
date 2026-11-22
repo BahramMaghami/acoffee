@@ -18,4 +18,14 @@ try {
     catch { counts.ERROR = (counts.ERROR ?? 0) + 1; process.exitCode = 1 }
   }
   console.log(JSON.stringify({ environment: config.environment, checked: orders.length, results: counts }))
+  if (config.environment === 'LIVE') {
+    const { dispatchAdminPaidSms, adminPaidSmsConfig } = await import('../lib/admin-paid-sms')
+    if (adminPaidSmsConfig()) {
+      const jobs = await db.adminPaidSms.findMany({ where: { status: 'PENDING', order: { paymentStatus: 'PAID', paymentEnvironment: 'LIVE' } }, select: { orderId: true }, orderBy: { createdAt: 'asc' }, take: 20 })
+      for (const job of jobs) {
+        try { await dispatchAdminPaidSms(job.orderId, db) }
+        catch { console.error('[admin-paid-sms] Queue dispatch unavailable', { orderId: job.orderId }); process.exitCode = 1 }
+      }
+    }
+  }
 } finally { await db.$disconnect() }

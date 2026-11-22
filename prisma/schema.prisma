@@ -379,6 +379,7 @@ model Order {
   repricedFrom Order? @relation("RepricedOrders", fields: [repricedFromId], references: [id], onDelete: SetNull)
   replacements Order[] @relation("RepricedOrders")
   payments PaymentAttempt[]
+  adminPaidSms AdminPaidSms?
   discountReservation DiscountReservation?
   /// Amounts are calculated on the server from current product prices.
   subtotal      Decimal       @db.Decimal(14, 0)
@@ -408,6 +409,30 @@ model Order {
   updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
 
   @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+enum AdminPaidSmsStatus {
+  PENDING
+  SENDING
+  ACCEPTED
+  REJECTED
+  UNKNOWN
+}
+
+model AdminPaidSms {
+  orderId String @id
+  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  status AdminPaidSmsStatus @default(PENDING)
+  recipient String
+  template String?
+  messageId String?
+  errorCode String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  startedAt DateTime? @db.Timestamptz(3)
+  acceptedAt DateTime? @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
   @@index([status, createdAt])
 }
 

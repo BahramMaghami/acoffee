@@ -13,6 +13,7 @@ import {
   type PaymentConfig,
 } from './payment-rules'
 import { GatewayError, zarinpalGateway, type PaymentGateway } from './zarinpal'
+import { queueAdminPaidSms, dispatchAdminPaidSms } from './admin-paid-sms'
 
 type Actor = {
   id: string
@@ -105,6 +106,7 @@ export function paymentService(
     })
     // A later checkout has a different key and must survive an older payment.
     if (order.checkoutKey) await tx.cart.deleteMany({ where: { userId: order.userId, checkoutKey: order.checkoutKey } })
+    await queueAdminPaidSms(tx, order)
   }
   async function failed(
     tx: Prisma.TransactionClient,
@@ -559,5 +561,14 @@ export function paymentService(
       )
     })
   }
-  return { begin, check, manual, voidManual }
+  // The order/discount/payment transaction must commit before any SMS is sent.
+  const withNotification = <Args extends unknown[]>(fn: (...args: Args) => Promise<PaymentResult>) => async (...args: Args) => {
+    const response = await fn(...args)
+    if (config.environment === 'LIVE' && response.status === 'SUCCEEDED') {
+      try { await dispatchAdminPaidSms(response.orderId, db) }
+      catch { console.error('[admin-paid-sms] Dispatch unavailable', { orderId: response.orderId }) }
+    }
+    return response
+  }
+  return { begin: withNotification(begin), check: withNotification(check), manual: withNotification(manual), voidManual }
 }
