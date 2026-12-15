@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
+  // Shared hosting exposes the server's CPUs, beyond the account's NPROC quota.
+  experimental: { cpus: 1 },
   distDir: process.env.ACOFFEE_E2E === '1' ? 'artifacts/next-test' : '.next',
   images: {
     remotePatterns: process.env.CLOUDINARY_CLOUD_NAME
