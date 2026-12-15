@@ -1,10 +1,66 @@
-# راهنمای push و انتشار سایت آ روی هاست
+﻿# راهنمای push و انتشار آ روی هاست جدید
 
-این راهنما برای هاست فعلی و انتشار دستی از طریق SSH است. فعلاً push به GitHub به‌تنهایی سایت را به‌روز نمی‌کند؛ اتصال GitHub Actions به SSH هاست timeout می‌داد.
+آخرین بررسی ۱۵ دسامبر ۲۰۲۶ انجام شده است.
 
-## ۱. ثبت و ارسال تغییرات از کامپیوتر
+## وضعیت انتقال
 
-این دستورها را در **PowerShell ویندوز** اجرا کن:
+کد هاست به کامیت `d3ce837` رسیده و working tree تمیز بوده است. نصب وابستگی‌ها، تولید Prisma Client و build دستی موفق شده‌اند. دیتابیس هنوز بازیابی نشده و DNS هنوز نباید تغییر کند. مقصد PostgreSQL 13.23 است و بکاپ از PostgreSQL 16.15 گرفته شده؛ منتظر پاسخ پشتیبانی برای نسخهٔ ۱۶ یا بالاتر هستیم.
+
+**مراحل restart و انتشار عمومی این راهنما مربوط به بعد از آماده‌شدن و بررسی دیتابیس هستند.** build موفق به‌تنهایی آماده‌بودن سایت را ثابت نمی‌کند. اگر پس از بکاپ، اطلاعات تازه در سایت قبلی ثبت شده، انتقال نهایی به توقف کنترل‌شدهٔ نوشتن، تعیین تکلیف پرداخت‌های در جریان و بکاپ تازه نیاز دارد.
+
+## مشخصات هاست
+
+| مورد | مقدار |
+| --- | --- |
+| سرور و کاربر | `nphost7` / `zpbanyft` |
+| آدرس SSH | `212.33.223.211` |
+| پورت SSH | `22` |
+| مسیر پروژه | `/home/zpbanyft/repositories/acoffee` |
+| Node.js / npm | `22.18.0` / `10.9.3` |
+| glibc | `2.34` |
+| Application mode | `Production` |
+| Startup file | `server.cjs` |
+| دیتابیس | `zpbanyft_acoffee_live` |
+| کاربر دیتابیس | `zpbanyft_acoffeeapp` |
+| تنظیمات خصوصی | `.env.production` در ریشهٔ پروژه، مجوز `600` |
+
+## ورود به SSH هاست جدید
+
+در PowerShell کامپیوتر اجرا کن.
+
+```powershell
+ssh zpbanyft@212.33.223.211 -p 22
+```
+
+مقابل `Password:` رمز SSH هاست جدید را وارد کن. هنگام تایپ رمز چیزی نمایش داده نمی‌شود. در اولین اتصال، اثرانگشت سرور را با اطلاعات پشتیبانی تطبیق بده.
+
+اتصال مستقیم SSH قبلاً timeout داشته و هنوز موفقیت آن تأیید نشده است. اگر همچنان وصل نشد، از Terminal داخل cPanel استفاده کن؛ دستورهای لینوکسی ادامهٔ راهنما در هر دو محیط یکسان‌اند. IP وب و IP خروجی زرین‌پال را جداگانه تأیید کن؛ برابر بودنشان با IP اتصال SSH را فرض نکن.
+
+## مسیرها در File Manager هاست جدید
+
+در File Manager از Settings گزینهٔ Show Hidden Files را فعال کن تا فایل‌های نقطه‌دار دیده شوند. می‌توانی مسیر کامل هر پوشه را در نوار مسیر وارد کنی.
+
+| مورد | مسیر کامل |
+| --- | --- |
+| پوشهٔ اصلی حساب | `/home/zpbanyft` |
+| ریشهٔ پروژه و مخزن Git | `/home/zpbanyft/repositories/acoffee` |
+| تنظیمات محیطی | `/home/zpbanyft/repositories/acoffee/.env.production` |
+| تنظیمات Next.js | `/home/zpbanyft/repositories/acoffee/next.config.ts` |
+| فایل شروع برنامه | `/home/zpbanyft/repositories/acoffee/server.cjs` |
+| اسکریپت build | `/home/zpbanyft/repositories/acoffee/scripts/build-cpanel.sh` |
+| خروجی build | `/home/zpbanyft/repositories/acoffee/.next` |
+| شناسهٔ انتشار پس از ثبت | `/home/zpbanyft/repositories/acoffee/.next/DEPLOY_COMMIT` |
+| پوشهٔ بکاپ انتقال | `/home/zpbanyft/migration-backup` |
+| بکاپ آپلودشده | `/home/zpbanyft/migration-backup/acoffee-live-20261214.dump` |
+| پوشهٔ عمومی پیش‌فرض حساب | `/home/zpbanyft/public_html` |
+
+مجوز پوشهٔ `migration-backup` برابر `700` و فایل بکاپ و `.env.production` برابر `600` باشد. پروژه از مسیر repositories اجرا می‌شود؛ بکاپ و تنظیمات خصوصی را در public_html قرار نده. مسیر Document Root دامنه را در بخش Domains بررسی کن؛ ممکن است با پوشهٔ عمومی پیش‌فرض تفاوت داشته باشد.
+
+در Node.js App مقدار Application root برابر `repositories/acoffee` و Application startup file برابر `server.cjs` است.
+
+## ۱. commit و push از کامپیوتر
+
+در PowerShell اجرا کن.
 
 ```powershell
 cd E:\my-projects\acoffee
@@ -12,121 +68,141 @@ git status --short
 git diff --stat
 ```
 
-فقط فایل‌های مربوط به تغییر موردنظر را stage کن. مثلاً برای اصلاح اسکریپت restart:
+فقط فایل‌های مربوط به تغییر را stage کن. نمونه برای همین راهنما:
 
 ```powershell
-git add scripts/restart-cpanel.sh
-git diff --cached --stat
+git add DEPLOY_GUIDE.md
 git diff --cached
-git commit -m "Fix cPanel restart without dev fd"
+git commit -m "Update deployment guide for new cPanel host"
 git push origin main
 ```
 
-در دفعات بعد مسیر فایل‌ها و پیام commit را متناسب با تغییرت عوض کن. قبل از commit، خروجی diff را بررسی کن تا تغییر نامرتبط یا رمز و فایل محیطی وارد commit نشود. فایل‌های `.env`، `.env.production`، `.env.db-host` و بکاپ دیتابیس را به GitHub نفرست.
+برای تغییرهای بعد، نام فایل و پیام commit را عوض کن. فایل‌های محیطی حاوی رمز، کلیدها و بکاپ دیتابیس را commit نکن. push به GitHub فعلاً انتشار خودکار روی هاست جدید انجام نمی‌دهد.
 
-اگر commit یا push خطا داد، اول همان خطا را برطرف کن؛ هنوز سراغ انتشار نرو.
-
-## ۲. ورود به SSH هاست
-
-در همان PowerShell:
-
-```powershell
-ssh acoffeer@213.176.126.133
-```
-
-رمز SSH هاست را وارد کن؛ هنگام تایپ رمز چیزی نمایش داده نمی‌شود. پس از ورود، دستورهای بخش‌های بعد را **داخل SSH لینوکس** اجرا کن.
-
-## ۳. دریافت نسخهٔ جدید از GitHub
+## ۲. دریافت کد در SSH یا Terminal سی‌پنل
 
 ```bash
-cd /home/acoffeer/repositories/acoffee
+cd /home/zpbanyft/repositories/acoffee
 git status --short
 ```
 
-**اگر خروجی خالی بود**، ادامه بده:
+اگر خروجی خالی بود، هر دستور را پس از موفقیت قبلی اجرا کن.
 
 ```bash
-git fetch origin && git merge --ff-only origin/main
-```
-
-اگر فایل modified یا untracked دیدی یا merge خطا داد، متوقف شو و خروجی را بررسی کن. برای رفع آن خودسرانه `git reset --hard`، `git clean` یا `git stash pop` اجرا نکن؛ ممکن است تغییرات لازم هاست از بین بروند یا تغییرات قدیمی برگردند.
-
-برای بررسی اینکه کد هاست با آخرین نسخهٔ دریافت‌شده یکسان است:
-
-```bash
+git fetch origin main
+git merge --ff-only origin/main
 git rev-parse HEAD
 git rev-parse origin/main
 git status --short
 ```
 
-دو شناسه باید یکسان و خروجی status خالی باشد. این فقط به‌روز بودن **کد** را ثابت می‌کند؛ برای اجرای آن معمولاً مرحلهٔ build و restart هم لازم است.
+دو شناسه باید یکسان و status خالی باشد. اگر تغییر محلی یا خطای merge وجود دارد، ابتدا آن را بررسی و حفظ کن. از `reset --hard`، `clean` یا `stash pop` برای رفع خودکار مشکل استفاده نکن.
 
-## ۴. انتشار معمول تغییرات سایت
+## ۳. فعال‌کردن محیط Node.js
 
-پس از موفقیت مرحلهٔ قبل، در SSH اجرا کن:
-
-```bash
-bash scripts/deploy-cpanel.sh
-```
-
-اسکریپت خودش محیط Node.js را فعال می‌کند، وابستگی‌ها را نصب می‌کند، Prisma Client را تولید می‌کند، build می‌گیرد و برنامه را restart می‌کند. فعال‌کردن دستی محیط Node لازم نیست.
-
-در پایان موفق باید این پیام‌ها را ببینی:
-
-```text
-Verified running release <commit-sha>
-Deployment verified. No database migration or seed was run.
-```
-
-این روش build را در مسیر فعلی برنامه انجام می‌دهد؛ احتمال اختلال کوتاه هنگام انتشار وجود دارد. هم‌زمان از cPanel یا ترمینال دیگری deploy اجرا نکن.
-
-**این اسکریپت migration یا seed اجرا نمی‌کند.** اگر تغییر شامل schema یا migration دیتابیس است، این راهنمای انتشار عادی به‌تنهایی کافی نیست؛ اجرای migration باید جداگانه هماهنگ شود.
-
-## ۵. اگر build موفق بود ولی restart شکست خورد
-
-نمونهٔ خطایی که روی همین هاست داشتیم:
-
-```text
-/dev/fd/62: No such file or directory
-The new running release could not be verified. Inspect the application logs.
-```
-
-اشکال `/dev/fd` در اسکریپت restart اصلاح شده است. اگر build کامل شده و فقط همین اصلاح اسکریپت را دریافت کرده‌ای، نیازی به build مجدد نیست. بعد از commit و push محلی و دریافت آن طبق مرحلهٔ ۳، در SSH اجرا کن:
+دستور بالای صفحهٔ Node.js App در cPanel مرجع مسیر محیط است. برای ساختار فعلی:
 
 ```bash
-bash scripts/restart-cpanel.sh
+source /home/zpbanyft/nodevenv/repositories/acoffee/22/bin/activate
+cd /home/zpbanyft/repositories/acoffee
+node -v
+npm -v
 ```
 
-خروجی موفق:
+انتظار داریم Node نسخهٔ `22.18.0` باشد. در صورت تغییر نسخه یا مسیر در پنل، دستور فعال‌سازی را هم اصلاح کن.
 
-```text
-Verified running release <commit-sha>
+## ۴. وابستگی‌ها و Prisma Client
+
+هنگام نصب اولیه یا تغییر وابستگی‌ها، دستورها را جداگانه اجرا کن. پس از هر خطا ادامه نده.
+
+```bash
+npm install --include=dev --package-lock=true --no-save --no-audit --no-fund --ignore-scripts
+npm rebuild --ignore-scripts=false esbuild sharp @prisma/engines
 ```
 
-این دستور **آخرین build موجود** را اجرا می‌کند، نه لزوماً آخرین کد Git. بنابراین اگر بعد از build کد صفحات یا منطق برنامه را تغییر داده‌ای، باید مرحلهٔ ۴ را کامل اجرا کنی.
+پس از نصب یا تغییر schema، Prisma Client را از مسیر خود پروژه تولید کن.
 
-اگر فقط اسکریپت restart پس از build commit شده باشد، طبیعی است شناسهٔ پیام موفقیت با HEAD جدید متفاوت باشد؛ پیام، شناسهٔ build را از `.next/DEPLOY_COMMIT` می‌خواند.
+```bash
+node node_modules/prisma/build/index.js generate --config prisma.config.ts --no-hints
+git status --short
+```
 
-اگر پیام تأیید ظاهر نشد، انتشار را موفق فرض نکن و خروجی خطا را بررسی کن. صرفاً زدن Restart در cPanel قبلاً روی این هاست پردازش قدیمی را تعویض نکرده بود.
+CloudLinux از symlink برای node_modules استفاده می‌کند. روش نصب بالا جلوی اجرای خودکار postinstall پروژه از مسیر اشتباه را می‌گیرد. اگر نصب فایل tracked را تغییر داد، پیش از ادامه اختلاف را بررسی کن.
 
-## ۶. بررسی بعد از انتشار
+تولید Client دیتابیس را migrate نمی‌کند. **در انتقال فعلی migrate یا seed اجرا نکن.** تغییرات دیتابیس در انتشارهای بعد نیز نیازمند بررسی و اجرای جداگانه‌اند.
 
-در **PowerShell ویندوز**:
+## ۵. build با محدودیت هم‌زمانی
+
+در محیط فعال‌شده اجرا کن.
+
+```bash
+bash scripts/build-cpanel.sh
+```
+
+این اسکریپت فقط build می‌گیرد. دیتابیس را تغییر نمی‌دهد، برنامه را restart نمی‌کند و شناسهٔ انتشار را نمی‌نویسد.
+
+روش موفق شامل `experimental.cpus: 1`، CPU affinity برابر `0,1` با taskset، تنظیم V8 pool برابر ۲، `RAYON_NUM_THREADS=2` و `UV_THREADPOOL_SIZE=2` است.
+
+Node روی سرور ۸۸ CPU می‌دید. در build ناموفق حدود ۱۴۸ پردازش/ترد مشاهده شد و سقف NPROC حساب ۱۵۰ بود. کاهش workerهای Next.js به‌تنهایی کافی نبود؛ اجرای محدودشده با taskset موفق شد. RAM حساب ۲ گیگابایت است؛ ظرفیت runtime هنوز اندازه‌گیری نشده است.
+
+اگر خطای affinity گرفتی، اجرا کن:
+
+```bash
+taskset -pc $$
+```
+
+روی میزبان متفاوت CPUهای مجاز را از این خروجی انتخاب و با متغیر `ACOFFEE_BUILD_CPUS` به اسکریپت بده. مقدار `0,1` روی هاست فعلی تأیید شده است. چند build را هم‌زمان اجرا نکن. ساخت در مسیر برنامه انجام می‌شود و پس از راه‌اندازی سایت ممکن است هنگام انتشار اختلال ایجاد کند.
+
+## ۶. ثبت شناسه و restart — پس از آماده‌شدن دیتابیس
+
+اگر build خطا داده، ادامه نده. اگر پس از build کد را تغییر یا pull کرده‌ای، ابتدا دوباره build بگیر. بعد از build موفق با کد تمیز و بدون تغییر هم‌زمان:
+
+```bash
+test -s .next/BUILD_ID && git rev-parse HEAD > .next/DEPLOY_COMMIT
+cat .next/DEPLOY_COMMIT
+```
+
+در صفحهٔ Node.js App سی‌پنل Restart را بزن. رفتار restart روی این میزبان هنوز تأیید نشده؛ نتیجه باید با هدر نسخهٔ در حال اجرا بررسی شود.
+
+## ۷. بررسی نسخهٔ در حال اجرا
+
+پس از آماده‌شدن SSL و تنظیم DNS، در PowerShell:
 
 ```powershell
 curl.exe -I --max-time 20 https://acoffeeroasters.com/login
 ```
 
-پاسخ `200` و هدر `X-Acoffee-Release` را بررسی کن. در SSH می‌توانی شناسهٔ build را ببینی:
+پاسخ ۲۰۰ و هدر `X-Acoffee-Release` را بررسی کن. هدر باید با `.next/DEPLOY_COMMIT` برابر باشد. HEAD مخزن به‌تنهایی مشخص نمی‌کند چه buildی در حافظهٔ سرور اجرا می‌شود.
 
-```bash
-cat .next/DEPLOY_COMMIT
+قبل از تغییر DNS، پس از دریافت IP وب صحیح و نصب گواهی معتبر دامنه روی هاست جدید، قالب زیر امکان بررسی مستقیم آن میزبان را می‌دهد. `NEW_WEB_IP` باید جایگزین شود.
+
+```powershell
+curl.exe -I --max-time 20 --resolve "acoffeeroasters.com:443:NEW_WEB_IP" https://acoffeeroasters.com/login
 ```
 
-هدر سایت باید با این شناسه یکسان باشد. سپس سایت را در مرورگر تازه کن و قابلیت تغییرکرده را امتحان کن؛ پاسخ ۲۰۰ به‌تنهایی صحت همهٔ امکانات را ثابت نمی‌کند.
+خطای SSL را با غیرفعال‌کردن بررسی گواهی نادیده نگیر. پاسخ ۲۰۰ صفحهٔ ورود سلامت دیتابیس یا پرداخت را ثابت نمی‌کند. ورود، محصولات، حساب و سفارش‌ها نیز باید بررسی شوند. پرداخت واقعی را بعد از تنظیم IP خروجی جدید در زرین‌پال و با هماهنگی آزمایش کن.
 
-برای اصلاح سبد خرید: در یک سفارش جدید، پس از تأیید پرداخت و نمایش «پرداخت‌شده»، اقلام همان سفارش باید از سبد حذف شوند و با refresh برنگردند. اقلام باقی‌مانده از سفارش‌های قدیمی ممکن است نیاز به حذف دستی داشته باشند.
+اگر هدر نسخه قدیمی بود، restart را موفق فرض نکن. لاگ برنامه و پردازش‌های فعلی همین حساب را بررسی کن؛ PIDهای هاست قبلی قابل استفاده نیستند.
 
-## نکته دربارهٔ هشدارهای build
+## اسکریپت‌های قدیمی را فعلاً اجرا نکن
 
-هشدارهای `GLIBC_2.29` و بارگذاری SWC روی هاست فعلی دیده شده‌اند و build با جایگزین WASM موفق شده است. وجود این هشدارها به‌تنهایی به معنی شکست نیست؛ نتیجهٔ نهایی build و پیام تأیید نسخهٔ اجراشده را ملاک قرار بده. اگر build شکست خورد، restart به‌تنهایی آن را اصلاح نمی‌کند.
+موارد زیر هنوز تنظیمات هاست قبلی را دارند:
+
+- `.cpanel.yml`
+- `scripts/deploy-cpanel.sh`
+- `scripts/restart-cpanel.sh`
+- `scripts/deploy-github.sh`
+- `.github/workflows/deploy-cpanel.yml`
+
+**Deploy HEAD Commit و workflow قدیمی را اجرا نکن.** مسیر حساب، محیط Node.js، آدرس SSH و IP بررسی HTTPS باید جداگانه اصلاح و تأیید شوند. راه معتبر فعلی مراحل دستی همین راهنما و `scripts/build-cpanel.sh` است.
+
+## موارد باقی‌ماندهٔ انتقال
+
+1. تعیین تکلیف PostgreSQL مقصد، بازیابی بکاپ در دیتابیس خالی و بررسی اطلاعات و migrations.
+2. بررسی DATABASE_URL و DIRECT_URL در فایل خصوصی برای مقصد صحیح، با حفظ سایر secretها.
+3. بررسی عملی سایت روی میزبان جدید و SSL، سپس انتقال DNS با رعایت بکاپ نهایی.
+4. ثبت IP خروجی صحیح نزد زرین‌پال و آزمایش چرخهٔ پرداخت و callback.
+5. تنظیم اجرای دوره‌ای بررسی پرداخت‌های معلق؛ Cron Job روی هاست قبلی تنظیم نشده بود.
+6. هماهنگ‌کردن اسکریپت‌های انتشار کامل و بررسی restart و هدر نسخه.
+
+Full Backup، بکاپ جداگانهٔ دیتابیس و تنظیمات خصوصی را تا تأیید انتقال در محل امن نگه دار.
