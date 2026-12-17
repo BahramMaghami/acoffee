@@ -570,5 +570,6 @@ export function paymentService(
     }
     return response
   }
-  return { begin: withNotification(begin), check: withNotification(check), manual: withNotification(manual), voidManual }
+  // The cron drains the persisted SMS queue separately, within its own send budget.
+  return { begin: withNotification(begin), check: withNotification(check), checkAndQueueOnly: check, manual: withNotification(manual), voidManual }
 }
