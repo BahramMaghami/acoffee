@@ -30,6 +30,7 @@ export const productFormSchema = z.object({
   availability: z.record(z.string().max(100), z.boolean()).refine(value => Object.keys(value).length <= 100),
   isActive: z.boolean(), removeImage: z.boolean(), imagePublicId: z.string().max(250).nullable(), imageTicket: z.string().max(2000).optional(),
   confirmRemoved: z.boolean(),
+  disableGrinding: z.boolean().optional(),
 }).superRefine((value, ctx) => {
   if (!value.categoryId && !value.newCategoryName) ctx.addIssue({ code: 'custom', path: ['categoryId'], message: 'دسته را انتخاب یا ایجاد کن.' })
   if (value.newCategoryName && value.newCategoryName.length < 2) ctx.addIssue({ code: 'custom', path: ['newCategoryName'], message: 'نام دسته حداقل دو حرف باشد.' })

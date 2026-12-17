@@ -20,11 +20,14 @@ export function ProductPurchase({ product, initialWeight, selection, onSelection
     setLocalSelection(next)
     onSelectionChange?.(next)
   }
-  const [grind, setGrind] = useState<GrindOption | null>(null)
-  const [grindDevice, setGrindDevice] = useState<GrindDevice | null>(null)
+  const [selectedGrind, setGrind] = useState<GrindOption | null>(null)
+  const [selectedDevice, setGrindDevice] = useState<GrindDevice | null>(null)
   const router = useRouter()
   const { items, add } = useCart()
   const variant = productVariant(product, weight, roast, grade)!
+  const canGrind = variant.grindOptions.includes('GROUND')
+  const grind = canGrind ? selectedGrind : 'WHOLE_BEAN'
+  const grindDevice = grind === 'GROUND' ? selectedDevice : null
   const validGrind = grind !== null && variant.grindOptions.includes(grind)
   const validPreparation = validGrind && isValidPreparation(grind, grindDevice)
   const lineKey = cartLineKey(variant.id, grind, grindDevice)
@@ -35,10 +38,10 @@ export function ProductPurchase({ product, initialWeight, selection, onSelection
     <div className="purchase-options">
       <fieldset><legend>وزن بسته</legend><div className="option-buttons">{product.weights.map((value) =>
         <button key={value} type="button" aria-pressed={weight === value} onClick={() => select({ weight: value })}>{formatWeight(value)}</button>)}</div></fieldset>
-      <fieldset><legend>قهوه را چطور آماده کنیم؟</legend><div className="option-buttons">{grindOptions.filter(option => variant.grindOptions.includes(option.value)).map(option =>
+      {canGrind && <fieldset><legend>قهوه را چطور آماده کنیم؟</legend><div className="option-buttons">{grindOptions.filter(option => variant.grindOptions.includes(option.value)).map(option =>
         <button key={option.value} type="button" aria-pressed={grind === option.value} onClick={() => { setGrind(option.value); if (option.value === 'WHOLE_BEAN') setGrindDevice(null) }}>{option.label}</button>)}</div>
         {!validGrind && <p className="product-reassurance">آسیاب‌شده یا دانهٔ کامل را انتخاب کن.</p>}
-      </fieldset>
+      </fieldset>}
       {grind === 'GROUND' && <fieldset className="grind-device-options"><legend>برای چه دستگاهی آسیاب کنیم؟</legend><div className="option-buttons">
         {grindDevices.map(option => <button key={option.value} type="button" aria-pressed={grindDevice === option.value} onClick={() => setGrindDevice(option.value)}>{option.label}</button>)}
       </div>{!grindDevice && <p className="product-reassurance">دستگاهت را انتخاب کن تا اندازهٔ آسیاب مناسبش باشد.</p>}</fieldset>}
@@ -58,7 +61,7 @@ export function ProductPurchase({ product, initialWeight, selection, onSelection
         if (!grind || !validPreparation) return
         add(variant.id, selected, grind, grindDevice)
         toast.success('به سبدت اضافه شد.', {
-          id: 'cart-' + lineKey, description: product.name + ' · ' + variant.label + ' · ' + preparationLabel(grind, grindDevice),
+          id: 'cart-' + lineKey, description: [product.name, variant.label, canGrind && preparationLabel(grind, grindDevice)].filter(Boolean).join(' · '),
           action: { label: 'برو به سبد خرید', onClick: () => router.push('/cart') },
         })
       }}><ShoppingBag />افزودن به سبد خرید</Button>

@@ -80,6 +80,7 @@ export function productFormValues(product: CatalogRow): ProductFormInput {
     weights: product.weights,
     roasts: product.roasts as Roast[],
     noRoast: !product.roasts.length,
+    disableGrinding: product.variants.length > 0 && product.variants.every(v => !v.grindOptions.includes('GROUND')),
     grades: product.grades as Grade[],
     basePrices: {
       standard: prices.standard == null ? '' : String(prices.standard),

@@ -184,6 +184,27 @@ test('checkout coupon applies, removes, retains failed input and submits only th
   expect(await page.evaluate(() => window.formTestPayload)).toMatchObject({ discountCode: 'ABCD234567', quoteHash: 'b'.repeat(64), shippingMethod: 'POST' })
 })
 
+test('disabled grinding hides controls and requires consent for old ground items', async ({ page }) => {
+  await openForm(page, 'product')
+  await page.getByLabel('غیرفعال کردن آسیاب').check()
+  await page.getByRole('button', { name: 'ذخیرهٔ محصول' }).click()
+  await expect.poll(() => page.evaluate(() => window.formTestPayload)).toMatchObject({ disableGrinding: true })
+  await openForm(page, 'grind')
+  await page.getByRole('button', { name: 'آسیاب‌شده', exact: true }).click()
+  await page.getByRole('button', { name: 'موکاپات', exact: true }).click()
+  const add = page.getByRole('button', { name: 'افزودن به سبد خرید', exact: true })
+  await add.click()
+  await openForm(page, 'no-grind')
+  await expect(page.getByText('قهوه را چطور آماده کنیم؟')).toHaveCount(0)
+  await expect(page.locator('.cart-grind-field, .grind-device-options')).toHaveCount(0)
+  await page.getByRole('button', { name: 'ادامه بدون آسیاب' }).click()
+  await add.click()
+  await expect(page.locator('.cart-grind-field')).toHaveCount(0)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('acoffee:preview-cart:v1')!))).toEqual([
+    { productId: 'test-coffee-500', quantity: 2, grind: 'WHOLE_BEAN', grindDevice: null },
+  ])
+})
+
 test('grind devices remain separate in cart, legacy cart requires selection, and English header fits both themes', async ({ page }, info) => {
   await openForm(page, 'grind')
   await expect(page.locator('.site-header .wordmark')).toHaveAccessibleName('A coffee roastery، صفحهٔ اصلی')

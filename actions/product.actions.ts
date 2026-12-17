@@ -9,6 +9,7 @@ import { calculateProductPrices, categoryDefaults, type ProductDefaults } from '
 import { defaultDescription, formatWeight, gradeLabels, roastOptions, type Grade, type Roast } from '@/lib/storefront'
 import { createImageUpload, verifyProductImage, removeProductImage } from '@/lib/cloudinary'
 import { logAuthError } from '@/lib/auth-error'
+import { grindValues, type GrindOption } from '@/lib/order-options'
 
 class ProductError extends Error {}
 const slug = (prefix: string) => `${prefix}-${randomUUID()}`
@@ -77,7 +78,10 @@ export async function saveProductAction(input: unknown) {
         const prior = existing?.variants.find(v => v.slug === `${productSlug}--${value.key}`)
         const name = [data.name, formatWeight(value.weightGrams), roastOptions.find(r => r.value === value.roast)?.label,
           options.grades.length > 1 ? gradeLabels[value.grade] : undefined].filter(Boolean).join(' · ')
-        const fields = { catalogProductId: parent.id, name: name.slice(0, 150), description: parent.description, weightGrams: value.weightGrams,
+        const grindOptions: GrindOption[] = data.disableGrinding === undefined
+          ? prior?.grindOptions ?? [...grindValues]
+          : data.disableGrinding ? ['WHOLE_BEAN'] : [...grindValues]
+        const fields = { catalogProductId: parent.id, grindOptions, name: name.slice(0, 150), description: parent.description, weightGrams: value.weightGrams,
           roast: value.roast, grade: value.grade, price: value.price, manualPrice: value.manualPrice,
           originalPrice: value.originalPrice,
           discountPercent: !Object.hasOwn(data.discounts ?? {}, value.key) && prior?.manualPrice && value.manualPrice && Number(prior.price) === value.price ? prior.discountPercent : value.discountPercent,

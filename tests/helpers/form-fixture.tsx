@@ -51,7 +51,10 @@ window.mountFormTest = kind => {
   else if (kind === 'signup') root.render(<RegisterForm destination="/account" />)
   else if (kind === 'phone') root.render(<AccountPhoneForm phone={null} verifiedAt={null} />)
   else if (kind === 'verified-phone') root.render(<AccountPhoneForm phone="09121234567" verifiedAt="2026-11-03T10:00:00Z" />)
-  else if (kind === 'grind') root.render(<><SiteHeader user={null} /><ProductPurchase product={coffee} initialWeight={500} /><CartContent products={[coffee]} /></>)
+  else if (kind === 'grind' || kind === 'no-grind') {
+    const product: StoreProduct = kind === 'grind' ? coffee : { ...coffee, grindOptions: { '500-medium-standard': ['WHOLE_BEAN'] } }
+    root.render(<><SiteHeader user={null} /><ProductPurchase product={product} initialWeight={500} /><CartContent products={[product]} /></>)
+  }
   else if (kind === 'discount-shop') {
     const discounted: StoreProduct = { ...coffee, weights: [500, 1000], grades: ['standard', 'vip'],
       prices: { '500-medium-standard': 150000, '500-medium-vip': 150000, '1000-medium-standard': 300000, '1000-medium-vip': 400000 },

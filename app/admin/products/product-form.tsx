@@ -37,7 +37,7 @@ export function ProductForm({ categories, initial, imageUrl, uploadEnabled }: {
   const [preview, setPreview] = useState(imageUrl ?? null)
   const [confirmation, setConfirmation] = useState<ProductFormInput | null>(null)
   const defaults: ProductFormInput = initial ?? { categoryId: categories[0]?.id ?? '', newCategoryName: '', name: '', weights: [], roasts: [], noRoast: false,
-    grades: [], basePrices: { standard: '', vip: '' }, overrides: {}, availability: {}, isActive: true, removeImage: false, imagePublicId: null, confirmRemoved: false }
+    grades: [], basePrices: { standard: '', vip: '' }, overrides: {}, availability: {}, disableGrinding: false, isActive: true, removeImage: false, imagePublicId: null, confirmRemoved: false }
   const form = useForm<ProductFormInput, unknown, z.output<typeof productFormSchema>>({ resolver: zodResolver(productFormSchema), defaultValues: defaults })
   const value = useWatch({ control: form.control }) as ProductFormInput
   const category = categories.find(c => c.id === value.categoryId)
@@ -123,6 +123,10 @@ export function ProductForm({ categories, initial, imageUrl, uploadEnabled }: {
         <fieldset className="admin-option-field"><legend>۵. نوع قهوه <small>اختیاری</small></legend>
           <p>پیش‌فرض: {preset.grades.map(g => gradeLabels[g]).join(' / ')}</p>
           <div className="admin-option-list">{(['standard', 'vip'] as const).map(grade => <label key={grade}><input type="checkbox" checked={value.grades.includes(grade)} onChange={e => form.setValue('grades', e.target.checked ? [...value.grades, grade] : value.grades.filter(g => g !== grade), { shouldDirty: true })} /><span dir="ltr">{gradeLabels[grade]}</span></label>)}</div>
+        </fieldset>
+        <fieldset className="admin-option-field"><legend>آسیاب</legend>
+          <div className="admin-option-list"><label><input type="checkbox" {...form.register('disableGrinding')} />غیرفعال کردن آسیاب</label></div>
+          <p>با فعال کردن این گزینه، انتخاب آسیاب و دستگاه برای همهٔ وزن‌ها و انواع این محصول پنهان می‌شود.</p>
         </fieldset>
         <fieldset className="admin-option-field"><legend>۶. قیمت</legend>
           <p>قیمت یک کیلو به تومان؛ قیمت مستقل هر انتخاب بر محاسبات اولویت دارد.</p>

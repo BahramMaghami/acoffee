@@ -56,6 +56,7 @@ export function CartContent({ products }: { products: StoreProduct[] }) {
                 <h2>{product.name}</h2>
               </Link>
               <p>{variant.label}</p>
+              {variant.grindOptions.includes('GROUND') ? <>
               <label className="cart-grind-field">نوع آسیاب
                 <select value={grind ?? ''} aria-label={`نوع آسیاب ${product.name} ${variant.label} ${preparationLabel(grind, grindDevice)}`} onChange={event => { if (isGrindOption(event.target.value)) setPreparation(variant.id, { grind, grindDevice }, event.target.value) }}>
                   <option value="" disabled>انتخاب کن</option>
@@ -70,6 +71,10 @@ export function CartContent({ products }: { products: StoreProduct[] }) {
               </label>}
               {grind === 'GROUND' && !grindDevice && <p className="field-error">دستگاه آسیاب را برای ادامهٔ خرید انتخاب کن.</p>}
               {(!grind || !variant.grindOptions.includes(grind)) && <p className="field-error">نوع آسیاب را برای ادامهٔ خرید انتخاب کن.</p>}
+              </> : grind !== 'WHOLE_BEAN' && variant.grindOptions.includes('WHOLE_BEAN') && <>
+                <p className="field-error">آسیاب این محصول دیگر در دسترس نیست.</p>
+                <Button variant="outline" type="button" onClick={() => setPreparation(variant.id, { grind, grindDevice }, 'WHOLE_BEAN')}>ادامه بدون آسیاب</Button>
+              </>}
               {!variant.isActive && <p className="field-error">این انتخاب فعلاً قابل سفارش نیست؛ آن را از سبد حذف کن.</p>}
               <span>{variant.price === null ? 'قیمت به‌زودی' : formatPrice(variant.price)}</span>
               <div className="quantity-control">
