@@ -11,7 +11,7 @@ export default function HomePage() {
       <section className="shell collection-section" id="coffee-selection">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">قهوه‌های آ</span>
+            <span className="eyebrow">قهوه‌های آ sdlkfjskldjfljsdjlaj</span>
             <h2>قهوه‌ات را انتخاب کن.</h2>
           </div>
         </div>
@@ -41,14 +41,12 @@ export default function HomePage() {
           </span>
           <div>
             <span className="eyebrow">کمی دربارهٔ ما</span>
-            <h2>
-              دربارهٔ آ
-            </h2>
+            <h2>دربارهٔ آ</h2>
           </div>
           <div>
             <p>
-              قهوه‌های آ برای مصرف خانگی، کافه‌ها و شرکت‌ها عرضه می‌شوند.
-              در صفحهٔ هر محصول می‌توانی وزن، نوع قهوه و آسیاب را انتخاب کنی.
+              قهوه‌های آ برای مصرف خانگی، کافه‌ها و شرکت‌ها عرضه می‌شوند. در
+              صفحهٔ هر محصول می‌توانی وزن، نوع قهوه و آسیاب را انتخاب کنی.
             </p>
             <Link className="quiet-link" href="/about">
               داستان آ <ArrowLeft size={18} />
