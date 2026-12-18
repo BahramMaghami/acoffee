@@ -11,7 +11,7 @@ export default function HomePage() {
       <section className="shell collection-section" id="coffee-selection">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">قهوه‌های آ sdlkfjskldjfljsdjlaj</span>
+            <span className="eyebrow">قهوه‌های آ </span>
             <h2>قهوه‌ات را انتخاب کن.</h2>
           </div>
         </div>
