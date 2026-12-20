@@ -105,6 +105,42 @@ test('both pagination modes are deterministic across 100-item boundaries', () =>
     assert.equal(torobQuery.safeParse(input).success, false)
 })
 
+test('Torob V3 accepts both documented headers and a verified JWT version, without leaking secrets', async t => {
+  const warn = t.mock.method(console, 'warn', () => {})
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519')
+  const host = new URL(shopOrigin).host
+  const now = Math.floor(Date.now() / 1000)
+  const sign = (v?: string | number, aud = host) =>
+    new SignJWT({ aud, exp: now + 60, nbf: now - 60 })
+      .setProtectedHeader({ alg: 'EdDSA', typ: 'JWT', v }).sign(privateKey)
+  const standard = { 'X-Torob-Token-Version': '1' }
+  const alternate = { 'C-Torob-Token-Version': '1' }
+  let reads = 0
+  const handle = createTorobHandler(async () => { reads++; return [coffee()] }, publicKey)
+  const send = (token: string, headers: Record<string, string> = {}) =>
+    handle(new Request(shopOrigin + '/torob_api/v3/products', {
+      method: 'POST', body: JSON.stringify(list),
+      headers: { host, 'Content-Type': 'application/json', 'X-Torob-Token': token, ...headers },
+    }))
+  const jwt = await sign()
+  assert.equal((await send(jwt, standard)).status, 200)
+  assert.equal((await send(jwt, alternate)).status, 200)
+  assert.equal((await send(await sign(1))).status, 200)
+  assert.equal((await send(await sign('1'), { host: host + ':443' })).status, 200)
+  assert.equal((await send(jwt)).status, 401)
+  assert.equal((await send(jwt, { ...alternate, 'X-Torob-Token-Version': '2' })).status, 401)
+  assert.equal((await send(await sign(2), alternate)).status, 401)
+  assert.equal((await send('invalid', alternate)).status, 401)
+  const other = await sign(1, 'other.example')
+  const response = await send(other, alternate)
+  assert.equal(response.status, 401)
+  assert.deepEqual(await response.json(), { error: 'Unauthorized' })
+  assert.equal(reads, 4)
+  const logs = JSON.stringify(warn.mock.calls.map(call => call.arguments))
+  assert.match(logs, /audience_mismatch/)
+  assert.ok(!logs.includes(jwt) && !logs.includes(other) && !logs.includes('other.example'))
+})
+
 test('only signed, current Torob requests for our host reach the catalog', async () => {
   const keys = generateKeyPairSync('ed25519')
   const host = new URL(shopOrigin).host
